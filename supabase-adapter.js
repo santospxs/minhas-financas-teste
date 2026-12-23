@@ -29,7 +29,7 @@ async function fetchAll(){
   var out=[],from=0,step=1000;
   for(;;){
     var r=await sb.from(TABLE).select('path,data').order('path').range(from,from+step-1);
-    if(r.error)throw r.error;
+    if(r.error)throw Object.assign(r.error,{status:r.status||r.error.status});
     out=out.concat(r.data);if(r.data.length<step)break;from+=step;
   }
   var m=new Map();out.forEach(function(x){m.set(x.path,x.data)});
@@ -86,36 +86,52 @@ window.addEventListener('online',function(){offBanner(false);resync('online')});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')resync('voltou')});
 if(typeof navigator!=='undefined'&&navigator.onLine===false){document.addEventListener('DOMContentLoaded',function(){offBanner(true)})}
 
-/* ---------- tela de login ---------- */
-function loginUI(){
-  return new Promise(function(resolve){
-    var o=document.createElement('div');o.id='fz-login';
-    o.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg,#E7EBE0);font-family:inherit;color:var(--tx,#1f2a14)';
-    o.innerHTML='<form style="width:100%;max-width:340px;background:var(--card,#fff);border-radius:18px;padding:22px;box-shadow:0 8px 30px rgba(0,0,0,.15)">'+
-    '<h2 style="margin:0 0 4px;font-size:20px">Minhas Finanças</h2><div style="font-size:13px;opacity:.7;margin-bottom:14px">Entre com a sua conta</div>'+
-    '<label style="display:block;font-size:12px;margin:8px 0 4px">E-mail</label><input id="fz-e" type="email" autocomplete="username" required style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid rgba(128,128,128,.4);font-size:15px;background:transparent;color:inherit">'+
-    '<label style="display:block;font-size:12px;margin:10px 0 4px">Senha</label><input id="fz-p" type="password" autocomplete="current-password" required style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid rgba(128,128,128,.4);font-size:15px;background:transparent;color:inherit">'+
-    '<div id="fz-m" style="min-height:18px;font-size:12.5px;color:var(--neg,#A32D2D);margin:8px 0"></div>'+
-    '<button id="fz-b" type="submit" style="width:100%;padding:12px;border:0;border-radius:12px;font-size:15px;font-weight:600;background:#3B6D11;color:#fff;cursor:pointer">Entrar</button></form>';
-    document.body.appendChild(o);
-    var f=o.querySelector('form'),m=o.querySelector('#fz-m'),b=o.querySelector('#fz-b');
-    f.addEventListener('submit',async function(ev){ev.preventDefault();b.disabled=true;m.textContent='';
-      var r=await sb.auth.signInWithPassword({email:o.querySelector('#fz-e').value.trim(),password:o.querySelector('#fz-p').value});
-      b.disabled=false;
-      if(r.error){m.textContent='E-mail ou senha incorretos.';return}
-      o.remove();resolve(r.data.session)});
-  });
+/* ---------- entrada: sessão, login e primeira carga (as telas ficam em entrada.js) ---------- */
+/* nada fica esperando para sempre: passou do prazo, vira erro e a pessoa pode tentar de novo */
+function prazo(p,ms){return new Promise(function(ok,no){var t=setTimeout(function(){no(Object.assign(new Error('prazo'),{prazo:true}))},ms);Promise.resolve(p).then(function(v){clearTimeout(t);ok(v)},function(e){clearTimeout(t);no(e)})})}
+/* que tipo de problema foi: senha | muitas | net | resp | fora | sessao | outro */
+function motivo(e){
+  var s=+(e&&e.status)||0,c=String(e&&e.code||''),m=String(e&&(e.message||e.details)||e||'');
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)return 'net';
+  if(c==='invalid_credentials'||/invalid login credentials/i.test(m))return 'senha';
+  if(s===429||/rate.?limit/i.test(c))return 'muitas';
+  if(s>=500)return 'fora';
+  if(e&&e.prazo||/failed to fetch|networkerror|load failed|network request|fetch failed/i.test(m)||(e&&e.name==='AuthRetryableFetchError'))return 'resp';
+  if(s===401||c==='PGRST301'||c==='PGRST303'||/jwt|refresh.?token|session.*(missing|not found)/i.test(c+' '+m))return 'sessao';
+  return 'outro';
+}
+/* sai só neste aparelho; funciona mesmo sem internet */
+async function sairDaqui(){
+  try{await prazo(sb.auth.signOut({scope:'local'}),4000)}catch(e){}
+  try{Object.keys(localStorage).forEach(function(k){if(/sb-.+-auth-token/.test(k))localStorage.removeItem(k.replace(/^TESTE:/,''))})}catch(e){}
+}
+async function entrar(email,senha){
+  try{var r=await prazo(sb.auth.signInWithPassword({email:email,password:senha}),20000);if(r.error)throw r.error;uid=r.data.session.user.id;return null}
+  catch(e){console.warn('login:',e&&(e.code||e.message));var t=motivo(e);return t==='sessao'?'senha':t}
+}
+/* só termina com a pessoa dentro e os dados carregados */
+async function entrada(){
+  for(;;){
+    try{
+      if(!uid){var g=await prazo(sb.auth.getSession(),15000);if(g.error&&motivo(g.error)!=='sessao')throw g.error;if(g.data.session)uid=g.data.session.user.id;else await window.FZT.login(entrar)}
+      await prazo(loadAll(),30000);
+      window.FZT.fecha();return;
+    }catch(e){
+      console.warn('carregar:',e&&(e.code||e.message));
+      var t=motivo(e);
+      if(t==='sessao'){await sairDaqui();uid=null;window.FZT.fecha();continue}
+      if(await window.FZT.falha(t)==='sair'){await sairDaqui();uid=null;window.FZT.fecha();await window.FZT.login(entrar)}
+    }
+  }
 }
 
 async function init(){
   if(!checkCfg())throw new Error('config');
-  if(!window.supabase||!window.supabase.createClient){fail('Não foi possível carregar o Supabase. Verifique a internet e recarregue.');throw new Error('nosdk')}
+  if(!window.supabase||!window.supabase.createClient){await window.FZT.falha('lib');location.reload();return new Promise(function(){})}
   sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-  var s=(await sb.auth.getSession()).data.session;
-  if(!s)s=await loginUI();
-  uid=s.user.id;
+  await entrada();
   sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')location.reload()});
-  await loadAll();subscribe();
+  subscribe();
 }
 
 var db={
@@ -173,5 +189,5 @@ window.claude={use:async function(name){
   if(name==='downloads')return{save:async function(o){download(o)}};
   throw new Error('capacidade desconhecida: '+name);
 }};
-window.financasSair=function(){return sb?sb.auth.signOut():Promise.resolve()};
+window.financasSair=function(){return sb?sb.auth.signOut().then(function(r){if(r&&r.error)return sairDaqui().then(function(){location.reload()})}):Promise.resolve()};
 })();

@@ -18,7 +18,7 @@ return `<div class="pchips">${chip('all','Movimentado')}${chip('out','Saídas')}
 function render(){
 if(!(loaded.c&&loaded.p&&loaded.e&&loaded.o))return;
 const app=document.getElementById('app');
-if(!cfg){app.innerHTML='<div class="empty" style="grid-column:1/-1">Ainda não há dados nesta página. Peça para o Claude carregar seus dados.</div>';return}
+if(!cfg){app.innerHTML='<div class="empty" style="grid-column:1/-1">Ainda não há dados nesta conta.</div>';contaVazia();return}if(window.FZT&&!FZT.ocupada())FZT.fecha('fz-vazia');
 applyTheme(cfg.theme);bump();const mk=KEYS[cur];const m=month(mk);const[Y,M]=ym(mk);
 document.getElementById('ttl').textContent=MLONG[M-1]+' '+Y;
 {const hc=KEYS.filter(k=>isHid(k)).length;const[cy]=ym(KEYS[cur]);if(mmYear==null||!KEYS.some(k=>ym(k)[0]===mmYear))mmYear=cy;const yrs=KEYS.map(k=>ym(k)[0]);const y0=Math.min(...yrs),y1=Math.max(...yrs);const has=k=>entries.some(e=>e.month===k)||Object.keys(ovr).some(o=>o.startsWith(k+'-'));

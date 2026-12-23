@@ -158,3 +158,12 @@ await saveCfgPatch(c=>{c.hidden=(c.hidden||[]).filter(x=>x!==k);c.shown=(c.shown
 buildKeys();if(!KEYS.includes(curKey)){cur=Math.min(Math.max(0,cur),KEYS.length-1);curKey=KEYS[cur]}else cur=KEYS.indexOf(curKey);
 uAdd('config/main',cb,T(cfg));
 bump();rr()}
+
+/* conta sem dados: restaurar um backup ou começar do zero (a tela fica em entrada.js) */
+function cfgZero(){const de=todayIso().slice(0,7),[y,m]=ym(de),ate=(m===1?y:y+1)+'-'+String(m===1?12:m-1).padStart(2,'0');
+return{accounts:T(ACCDEF),autoHide:true,cards:[],categories:['Saldo mês anterior','Renda Recorrente','Renda Extra','Despesas Recorrentes','Despesas Extras','VR/VA','Investido/Guardado','Pagar fatura','Quitar compra'],goals:[],hidden:[],shown:[],model:[{name:'Saldo mês anterior',type:'Entrada',cat:'Saldo mês anterior',card:'',day:1,value:null}],range:{from:de,to:ate},theme:{mode:'auto',ac:'#378ADD'},vis:'etq'}}
+function contaVazia(){if(!window.FZT)return;FZT.vazia({sobra:purchases.length+entries.length+Object.keys(ovr).length>0,
+ler:async f=>{let b;try{b=JSON.parse(await f.text())}catch(e){throw new Error('Esse arquivo não é um backup do app.')}const v=validateBackup(b);if(v)throw new Error('Esse arquivo não pode ser restaurado: '+v+'.');return b},
+restaurar:async(b,p)=>{bkQ++;try{await restoreBackup(b,p)}finally{bkQ--}bkSet(0);UH=[];uPersist();toast('Backup restaurado.')},
+zero:async()=>{bkQ++;try{await save('config/main',cfgZero())}finally{bkQ--}},
+sair:window.financasSair?()=>window.financasSair():null})}
