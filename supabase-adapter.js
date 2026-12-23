@@ -60,6 +60,7 @@ async function loadAll(){srv=await fetchAll();cache=new Map();srv.forEach(functi
 function subscribe(){
   if(chan)return;
   chan=sb.channel('docs-'+uid).on('postgres_changes',{event:'*',schema:'public',table:TABLE,filter:'user_id=eq.'+uid},function(p){
+    if(restaurando)return;/* são os avisos da minha própria restauração; no fim a tela é trocada de uma vez */
     if(p.eventType==='DELETE'){var o=p.old||{};if(!o.path||(o.user_id&&o.user_id!==uid))return;
       var f=foi.get(o.path);if(f&&!f.visto&&Date.now()-f.t<15000){f.visto=true;return}/* fui eu que excluí */
       if(chegou(o.path,null))remoteNote()}
@@ -80,9 +81,9 @@ function remoteNote(){var t=Date.now();if(t-noteAt<4000)return;noteAt=t;say('Atu
 /* Busca tudo de novo e só troca o que está na tela se algo for diferente.
    Não roda enquanto há gravação em andamento (para não desfazer uma alteração que ainda está sendo salva). */
 async function resync(why){
-  if(!sb||!uid||syncing)return;
+  if(!sb||!uid)return;if(syncing){if(why==='falhou')setTimeout(function(){resync(why)},800);return}
   if(inflight>0){setTimeout(function(){resync(why)},800);return}
-  var t=Date.now();if(why!=='canal'&&t-lastSync<1000)return;
+  var t=Date.now();if(why!=='canal'&&why!=='falhou'&&why!=='grande'&&t-lastSync<1000)return;
   syncing=true;
   try{
     var teto=maior,m=await fetchAll();
@@ -92,10 +93,12 @@ async function resync(why){
     lastSync=Date.now();
     if(changed&&(why!=='canal'||ready_once))say('Dados atualizados (houve mudanças em outro aparelho).');
     ready_once=true;
-  }catch(e){/* sem internet agora: tenta de novo quando voltar */}
+    tent=0;
+  }catch(e){/* sem internet agora: tenta de novo quando voltar. Depois de uma gravação que falhou, insiste por um tempo */
+    if(why==='falhou'&&tent<20){tent++;setTimeout(function(){resync('falhou')},Math.min(1000*tent,10000))}}
   syncing=false;
 }
-var ready_once=false;
+var ready_once=false,tent=0;
 function offBanner(on){
   var b=document.getElementById('fz-off');
   if(!on){if(b)b.remove();return}
@@ -243,8 +246,34 @@ async function guarda(L){L=L.filter(function(o){return o.data&&typeof o.data==='
 /* não dá para juntar com segurança: fica o que está no banco e a pessoa refaz */
 async function desiste(it,m){await guarda(it.filter(function(o){return o.path==='config/main'}));diz((m==='model'?'As linhas fixas mudaram':m==='cards'?'Os cartões mudaram':m==='accounts'?'As contas mudaram':'As configurações mudaram')+' no outro aparelho. Confira e faça a sua mudança de novo.')}
 
+/* restaurar backup: o banco troca TUDO de uma vez ou não muda nada. docs=[{path,data}] é a lista completa de como deve ficar.
+   Só muda a tela depois que o banco confirma. */
+var restaurando=false;
+function restaurarTudo(docs){
+  docs=JSON.parse(JSON.stringify(docs));inflight++;
+  var p=fila.then(async function(){
+    restaurando=true;var revs=null;
+    try{
+      try{revs=(await rpc('docs_restaurar',docs)).revs}
+      catch(e){
+        if(motivo(e)==='outro'||motivo(e)==='banco'||motivo(e)==='sessao')throw e;
+        /* a conexão falhou: pode ter restaurado e só a resposta ter se perdido. Confere antes de dizer que deu errado */
+        var F=null;try{F=await prazo(fetchAll(),15000)}catch(x){throw Object.assign(e,{semCerteza:true})}
+        if(F.size!==docs.length||!docs.every(function(d){return F.has(d.path)&&CONFLITO.igual(F.get(d.path).data,d.data)}))throw e;
+        revs={};F.forEach(function(v,k){revs[k]=v.rev});
+      }
+      var velhos=Array.from(srv.keys());srv=new Map();antes.clear();
+      docs.forEach(function(d){srv.set(d.path,{rev:revs[d.path],data:d.data});maior=Math.max(maior,revs[d.path])});
+      velhos.forEach(function(k){if(!srv.has(k))foi.set(k,{rev:maior,t:Date.now(),visto:true})});
+    }finally{restaurando=false;inflight--}
+    assenta(velhos.concat(docs.map(function(d){return d.path}),Array.from(cache.keys())));
+  });
+  fila=p.catch(function(){setTimeout(function(){resync('falhou')},300)});return p;
+}
+
 var db={
-  /* várias gravações de uma vez: ops=[{path,data}|{path,del:true}]. Grava todas ou nenhuma. forcar = não confere se mudou (restaurar backup) */
+  restaurar:restaurarTudo,
+  /* várias gravações de uma vez: ops=[{path,data}|{path,del:true}]. Grava todas ou nenhuma. forcar = não confere se mudou */
   batch:function(ops,onP,forcar){return gravar(ops,onP,forcar)},
   doc:function(path){return{
     set:function(data){return gravar([{path:path,data:data}])},

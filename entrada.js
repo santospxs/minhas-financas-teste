@@ -59,7 +59,7 @@ function vazia(h){
     fi.value='';/* deixa escolher o mesmo arquivo de novo */
     if(ruim){erro(ruim);return}
     trava(true);ocupa(p,'Restaurando…');
-    try{await h.restaurar(d,function(n,t){p.innerHTML=RODA+'Restaurando… '+n+' de '+t})}catch(e){vazia(h);if(o.isConnected){solta(p,'Restaurar backup');trava(false);erro('Não foi possível restaurar agora. Confira sua internet e tente de novo.')}return}
+    try{await h.restaurar(d,function(n,t){p.innerHTML=RODA+(n?'Restaurando… '+n+' de '+t:'Restaurando '+t+' registros…')})}catch(e){vazia(h);if(o.isConnected){solta(p,'Restaurar backup');trava(false);erro('Não foi possível restaurar agora. Confira sua internet e tente de novo.')}return}
     fecha('fz-vazia')};
   if(z)z.onclick=async function(){m.innerHTML='';p.disabled=true;ocupa(z,'Preparando…');try{await h.zero();fecha('fz-vazia')}catch(e){p.disabled=false;solta(z,'Começar do zero');erro('Não foi possível salvar agora. Confira sua internet e tente de novo.')}};
   if(l)l.onclick=function(){ocupa(l,'Saindo…');h.sair()};
