@@ -134,7 +134,7 @@ async function restoreBackup(b,onP){if(!b||b.app!=='minhas-financas'||!b.cfg)thr
 const L=[['config/main',b.cfg]];let same=0;const put=(p,d)=>{if(shadow[p]!==undefined&&sk(shadow[p])===sk(d))same++;else L.push([p,d])};
 const plan=(col,list,cur0)=>{const ids=new Set(list.map(x=>x.id));for(const x of cur0)if(!ids.has(x.id))L.push([col+'/'+x.id,undefined]);for(const x of list){const d={...x};delete d.id;put(col+'/'+x.id,d)}};
 plan('purchases',b.purchases||[],purchases);plan('entries',b.entries||[],entries);const O=b.ovr||{};for(const k of Object.keys(ovr))if(!(k in O))L.push(['ovr/'+k,undefined]);for(const k of Object.keys(O))put('ovr/'+k,O[k]);
-await saveMany(L,(n,m)=>{if(onP)onP(n+same,m+same)})}
+await saveMany(L,(n,m)=>{if(onP)onP(n+same,m+same)},true)}
 
 const TRS=`
 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;

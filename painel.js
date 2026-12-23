@@ -121,10 +121,10 @@ noU++;try{for(const c of a.ch.slice().reverse()){if(c.p==='config/main'){cfg=c.b
 UH=UH.filter(x=>x.id!==id);uPersist();try{buildKeys();bump();rr()}catch(e){}return'ok'}
 const save=(p,d)=>{rec(p,d);if(typeof bkCnt==='function')bkCnt(p,d);return rawSave(p,d)};const del=p=>{try{trashAdd(p)}catch(e){}rec(p,undefined);if(typeof bkCnt==='function')bkCnt(p,undefined);return rawDel(p)};
 /* grava/exclui vários documentos de uma vez. list=[[caminho, dados | undefined para excluir], …] */
-async function saveMany(list,onP){if(!list.length)return;const L=list.slice();
+async function saveMany(list,onP,forcar){if(!list.length)return;const L=list.slice();
 const ci=L.findIndex(x=>x[0]==='config/main');if(ci>=0)cfg=T(L[ci][1]);const tr=cfg&&cfg.trash;
 trHold++;try{L.forEach(([p,d])=>{if(d===undefined)try{trashAdd(p)}catch(e){}rec(p,d);if(typeof bkCnt==='function')bkCnt(p,d)})}finally{trHold--}
 if(cfg&&cfg.trash!==tr){const c=['config/main',T(cfg)];if(ci>=0)L[ci]=c;else L.push(c)}
-if(db.batch)return db.batch(L.map(([p,d])=>d===undefined?{path:p,del:true}:{path:p,data:d}),onP);
+if(db.batch)return db.batch(L.map(([p,d])=>d===undefined?{path:p,del:true}:{path:p,data:d}),onP,forcar);
 const S=L.filter(x=>x[1]!==undefined),D=L.filter(x=>x[1]===undefined);let dn=0;
 for(const G of [S,D]){let n=0;const run=async()=>{while(n<G.length){const [p,d]=G[n++];if(d===undefined)await rawDel(p);else await rawSave(p,d);dn++;if(onP)try{onP(dn,L.length)}catch(e){}}};await Promise.all([run(),run(),run(),run()])}}

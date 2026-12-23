@@ -14,6 +14,7 @@ var TXT={
   resp:['#f0a020',WIFI,'<b>O servidor não respondeu.</b> Confira sua internet e tente de novo.','Você está na sua conta, mas o servidor não respondeu. Nada foi perdido.'],
   fora:['#f0a020',ALERTA,'<b>O serviço está fora do ar.</b> Não é a sua senha. Tente daqui a pouco.','O serviço que guarda seus dados está fora do ar. Tente daqui a pouco. Nada foi perdido.'],
   outro:['#e5484d',ALERTA,'Não foi possível entrar agora. Tente de novo.','Algo deu errado ao buscar seus dados. Nada foi perdido.'],
+  banco:['','','','O banco de dados precisa ser atualizado para esta versão do app (arquivo 5 da pasta 2-SUPABASE-sql). Nada foi perdido.'],
   lib:['','','','Uma parte do app não carregou. Confira sua internet e tente de novo.']
 };
 var RODA='<i class="rd"></i>',atual=null;
