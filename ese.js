@@ -5,7 +5,8 @@
 function comCompra(lista,o,f){lista.push(o);bump();try{return f()}finally{const i=lista.indexOf(o);if(i>=0)lista.splice(i,1);bump()}}
 const foto=()=>({D:SALDO.dados(),P:projData().out});
 /* fatura sugerida: se a deste mês já foi paga ou já venceu no dia da compra, a próxima */
-function faturaDe(st){const mk=KEYS[cur];if(st.fat&&KEYS.includes(st.fat)&&st.fat>=mk)return st.fat;const r=month(mk).model.find(x=>x.card===st.card);const px=addM(mk,1);
+function faturaDe(st){const mk=KEYS[cur];if(st.fat&&KEYS.includes(st.fat)&&st.fat>=mk)return st.fat;const z=FECHA.fatura(st.card,st.d);if(z&&KEYS.includes(z)&&z>=mk)return z;/* cartão com dia de fechamento cadastrado */
+const r=month(mk).model.find(x=>x.card===st.card);const px=addM(mk,1);
 return r&&(r.paid||String(st.d)>r.date)&&KEYS.includes(px)?px:mk}
 const parc=(v,n)=>Math.round(v/n*100)/100;
 function conta(st){const v=num(st.v);if(!(v>0))return null;const mk=KEYS[cur],c=(cfg.cards||[]).find(x=>x.name===st.card);const base=foto();
