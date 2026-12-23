@@ -252,9 +252,9 @@ var restaurando=false;
 function restaurarTudo(docs){
   docs=JSON.parse(JSON.stringify(docs));inflight++;
   var p=fila.then(async function(){
-    restaurando=true;var revs=null;
+    restaurando=true;var revs=null,res=null,novos=docs.map(function(d){return d.path}).filter(function(p){return !srv.has(p)});
     try{
-      try{revs=(await rpc('docs_restaurar',docs)).revs}
+      try{res=await rpc('docs_restaurar',docs);revs=res.revs}
       catch(e){
         if(motivo(e)==='outro'||motivo(e)==='banco'||motivo(e)==='sessao')throw e;
         /* a conexão falhou: pode ter restaurado e só a resposta ter se perdido. Confere antes de dizer que deu errado */
@@ -266,6 +266,8 @@ function restaurarTudo(docs){
       docs.forEach(function(d){srv.set(d.path,{rev:revs[d.path],data:d.data});maior=Math.max(maior,revs[d.path])});
       velhos.forEach(function(k){if(!srv.has(k))foi.set(k,{rev:maior,t:Date.now(),visto:true})});
     }finally{restaurando=false;inflight--}
+    /* deixa uma marca no histórico para aparecer como uma restauração só, que dá para desfazer inteira */
+    if(res&&res.lote)rpc('docs_guardar',[{path:'config/restaurado',data:{lote:res.lote,total:docs.length,novos:novos}}]).catch(function(){});
     assenta(velhos.concat(docs.map(function(d){return d.path}),Array.from(cache.keys())));
   });
   fila=p.catch(function(){setTimeout(function(){resync('falhou')},300)});return p;
@@ -273,6 +275,18 @@ function restaurarTudo(docs){
 
 var db={
   restaurar:restaurarTudo,
+  /* histórico, do mais novo para o mais antigo. Mudanças feitas juntas (mesmo lote) nunca são cortadas no meio */
+  historico:async function(antesDe){
+    var L=[],q,r,n=100,desde=new Date(Date.now()-30*864e5).toISOString();
+    for(var i=0;i<40;i++){
+      q=sb.from('docs_hist').select('id,path,data,op,em,lote').gte('em',desde).order('id',{ascending:false}).limit(n);if(antesDe)q=q.lt('id',antesDe);
+      r=await prazo(q,30000);if(r.error)throw r.error;L=L.concat(r.data);
+      if(r.data.length<n)return{linhas:L,fim:true};
+      antesDe=r.data[r.data.length-1].id;var lt=r.data[r.data.length-1].lote,k=L.length;while(k>0&&L[k-1].lote===lt)k--;
+      if(k>0)return{linhas:L.slice(0,k),fim:false};n=500;
+    }
+    return{linhas:L,fim:false};
+  },
   /* várias gravações de uma vez: ops=[{path,data}|{path,del:true}]. Grava todas ou nenhuma. forcar = não confere se mudou */
   batch:function(ops,onP,forcar){return gravar(ops,onP,forcar)},
   doc:function(path){return{
@@ -298,5 +312,10 @@ window.claude={use:async function(name){
   if(name==='downloads')return{save:async function(o){download(o)}};
   throw new Error('capacidade desconhecida: '+name);
 }};
-window.financasSair=function(){return sb?sb.auth.signOut().then(function(r){if(r&&r.error)return sairDaqui().then(function(){location.reload()})}):Promise.resolve()};
+/* todos=false: só este aparelho (funciona sem internet). todos=true: encerra em todos; se não conseguir, avisa e continua conectado */
+window.financasSair=async function(todos){
+  if(!sb)return;
+  if(todos){var r=await prazo(sb.auth.signOut({scope:'global'}),15000);if(r&&r.error)throw r.error}else await sairDaqui();
+  location.reload();
+};
 })();

@@ -104,8 +104,8 @@ function unir(path,b,m,t){
 /* ---------- a janela ---------- */
 var NOMES={name:'Nome',value:'Valor',date:'Data',month:'Mês',cat:'Categoria',type:'Tipo',card:'Cartão',pay:'Pagamento',split:'Pagamento dividido',paid:'Situação',tags:'Tags',why:'Motivo',disc:'Desconto',late:'Juros de atraso',total:'Total',n:'Parcelas',parcel:'Valor da parcela',first:'Primeira fatura',ok:'Meses confirmados',st:'Meses pagos',payoff:'Quitação',prepaid:'Pago antes','for':'Fatura de',prepay:'Antecipado',start:'Começo',end:'Fim'};
 var FORMA={pix:'Pix',debito:'Débito',dinheiro:'Dinheiro'};
-function valor(k,v,din,d,path){
-  if(k==='value'){if(v==null&&path&&path.indexOf('ovr/')===0){var r=cfg&&cfg.model[+path.split('-').pop()];v=r&&r.value}return v==null?'automático':din(v)}
+function valor(k,v,din,d,path,conf){
+  if(k==='value'){if(v==null&&path&&path.indexOf('ovr/')===0){var r=((conf||cfg)||{model:[]}).model[+path.split('-').pop()];v=r&&r.value}return v==null?'automático':din(v)}
   if(k==='paid')return v?'Pago':'A pagar';
   if(v==null||v==='')return '—';
   if(k==='total'||k==='parcel'||k==='disc')return din(v);
@@ -150,7 +150,7 @@ function escolher(L){return new Promise(function(fim){
     else if(t.dataset.ok){out.push(sel);i++;sel='m';if(i>=L.length)acaba();else pinta()}});
   pinta();var pri=m.querySelector('[data-ok]');if(pri)pri.focus()
 })}
-return{unir:unir,igual:igual,txt:txt,assinatura:ass,caminhoOvr:caminhoOvr,escolher:escolher,titulo:titulo,config:config}
+return{valor:valor,nomes:NOMES,calado:CALADO,unir:unir,igual:igual,txt:txt,assinatura:ass,caminhoOvr:caminhoOvr,escolher:escolher,titulo:titulo,config:config}
 })();
 if(typeof window!=='undefined')window.CONFLITO=CONFLITO;
 if(typeof module!=='undefined')module.exports=CONFLITO;

@@ -169,4 +169,4 @@ function contaVazia(){if(!window.FZT)return;FZT.vazia({sobra:purchases.length+en
 ler:async f=>{let b;try{b=JSON.parse(await f.text())}catch(e){throw new Error('Esse arquivo não é um backup do app.')}const v=validateBackup(b);if(v)throw new Error('Esse arquivo não pode ser restaurado: '+v+'.');return b},
 restaurar:async(b,p)=>{bkQ++;try{await restoreBackup(b,p)}finally{bkQ--}bkSet(0);UH=[];uPersist();toast('Backup restaurado.')},
 zero:async()=>{bkQ++;try{await save('config/main',cfgZero())}finally{bkQ--}},
-sair:window.financasSair?()=>window.financasSair():null})}
+sair:window.financasSair?()=>window.financasSair(false):null})}
