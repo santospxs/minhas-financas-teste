@@ -13,6 +13,7 @@ var TXT={
   net:['#f0a020',WIFI,'<b>Sem internet.</b> O que você digitou continua aqui.','Você está na sua conta, mas está sem internet. Nada foi perdido.'],
   resp:['#f0a020',WIFI,'<b>O servidor não respondeu.</b> Confira sua internet e tente de novo.','Você está na sua conta, mas o servidor não respondeu. Nada foi perdido.'],
   fora:['#f0a020',ALERTA,'<b>O serviço está fora do ar.</b> Não é a sua senha. Tente daqui a pouco.','O serviço que guarda seus dados está fora do ar. Tente daqui a pouco. Nada foi perdido.'],
+  saiu:['#f0a020',ALERTA,'Esta conta foi desconectada deste aparelho. Entre de novo para continuar.'],
   outro:['#e5484d',ALERTA,'Não foi possível entrar agora. Tente de novo.','Algo deu errado ao buscar seus dados. Nada foi perdido.'],
   banco:['','','','O banco de dados precisa ser atualizado para esta versão do app (arquivo 5 da pasta 2-SUPABASE-sql). Nada foi perdido.'],
   lib:['','','','Uma parte do app não carregou. Confira sua internet e tente de novo.']
@@ -26,11 +27,12 @@ function solta(b,t){b.disabled=false;b.textContent=t||b.dataset.t}
 
 /* entrar(email,senha) devolve null se deu certo, ou o tipo do problema */
 function login(entrar){return new Promise(function(ok){
-  var o=abre('fz-login','<img class="ic" src="icon-192.png" alt=""><h2>Minhas Finanças</h2><p>Entre com a sua conta</p><form novalidate><div class="fd"><label for="fz-e">E-mail</label><input id="fz-e" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div><div class="fd"><label for="fz-p">Senha</label><input id="fz-p" type="password" autocomplete="current-password" required><button type="button" class="ol" aria-label="Mostrar senha" aria-pressed="false">'+OLHO+'</button></div><div id="fz-m"></div><button id="fz-b" type="submit" class="p">Entrar</button></form>');
+  var o=abre('fz-login','<img class="ic" src="icon-192.png?i=2" alt=""><h2>Minhas Finanças</h2><p>Entre com a sua conta</p><form novalidate><div class="fd"><label for="fz-e">E-mail</label><input id="fz-e" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div><div class="fd"><label for="fz-p">Senha</label><input id="fz-p" type="password" autocomplete="current-password" required><button type="button" class="ol" aria-label="Mostrar senha" aria-pressed="false">'+OLHO+'</button></div><div id="fz-m"></div><button id="fz-b" type="submit" class="p">Entrar</button></form>');
   var q=function(s){return o.querySelector(s)},f=q('form'),e=q('#fz-e'),p=q('#fz-p'),m=q('#fz-m'),b=q('#fz-b'),ol=q('.ol');
   var mal=function(v){o.querySelectorAll('.fd').forEach(function(x){x.classList.toggle('mal',v)})};
   ol.onclick=function(){var v=p.type==='password';p.type=v?'text':'password';ol.setAttribute('aria-pressed',v);ol.setAttribute('aria-label',v?'Esconder senha':'Mostrar senha')};
   o.addEventListener('input',function(){mal(false)});
+  try{if(sessionStorage.getItem('fz-saiu')){sessionStorage.removeItem('fz-saiu');m.innerHTML=aviso('saiu')}}catch(x){}
   f.addEventListener('submit',async function(ev){ev.preventDefault();if(b.disabled)return;m.innerHTML='';mal(false);
     if(!e.value.trim()||!p.value){m.innerHTML='<div class="av" role="alert" style="--k:#e5484d">'+ALERTA+'<span>Preencha o e-mail e a senha.</span></div>';(e.value.trim()?p:e).focus();return}
     ocupa(b,'Entrando…');var r='outro';

@@ -109,7 +109,7 @@ carrega()}
 
 /* ---------- sair ---------- */
 function sair(todos,b){if(!todos){b.disabled=true;window.financasSair(false);return}
-const {o,close}=bkWin('<h3>Sair de todos os aparelhos?</h3><p class="hsp" id="hsq" style="margin-bottom:0" role="status">Este aparelho sai agora. Os outros podem levar até 1 hora. Seus dados continuam salvos, e para entrar de novo é só usar o e-mail e a senha.</p><div class="hsb"><button type="button" class="btn" data-x="no">Cancelar</button><button type="button" class="btn pri" data-s="1">Sair de todos</button></div>');o.classList.add('hsw');
+const {o,close}=bkWin('<h3>Sair de todos os aparelhos?</h3><p class="hsp" id="hsq" style="margin-bottom:0" role="status">Este aparelho sai agora. Os outros saem em até 5 minutos se o app estiver aberto, ou assim que ele for aberto. Seus dados continuam salvos, e para entrar de novo é só usar o e-mail e a senha.</p><div class="hsb"><button type="button" class="btn" data-x="no">Cancelar</button><button type="button" class="btn pri" data-s="1">Sair de todos</button></div>');o.classList.add('hsw');
 o.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.x){close();return}if(!t.dataset.s)return;t.disabled=true;t.textContent='Saindo…';
 try{await window.financasSair(true)}catch(x){o.querySelector('#hsq').textContent='Não foi possível sair dos outros aparelhos agora. Confira a internet e tente de novo. Você continua conectado.';t.disabled=false;t.textContent='Sair de todos'}})}
 return{abrir,sair,monta,difCfg,plano}

@@ -109,8 +109,8 @@ function offBanner(on){
   document.body.appendChild(b);
 }
 window.addEventListener('offline',function(){offBanner(true)});
-window.addEventListener('online',function(){offBanner(false);resync('online')});
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')resync('voltou')});
+window.addEventListener('online',function(){offBanner(false);resync('online');acessoVale()});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){resync('voltou');acessoVale()}});
 if(typeof navigator!=='undefined'&&navigator.onLine===false){document.addEventListener('DOMContentLoaded',function(){offBanner(true)})}
 
 /* ---------- entrada: sessão, login e primeira carga (as telas ficam em entrada.js) ---------- */
@@ -153,13 +153,32 @@ async function entrada(){
   }
 }
 
+/* só o endereço deste projeto (vale junto com a trava do index.html: o navegador exige as duas) */
+function trava(){
+  var u;try{u=new URL(CFG.SUPABASE_URL).host}catch(e){return}
+  var m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="connect-src 'self' https://"+u+" wss://"+u;document.head.appendChild(m)
+}
+/* o acesso ainda vale? "Sair de todos" em outro aparelho encerra a sessão no servidor; aqui o app percebe e sai também. Sem internet, não faz nada */
+var viu=0,euSai=false;
+async function acessoVale(forca){
+  if(!sb||!uid||document.visibilityState==='hidden'||(!forca&&Date.now()-viu<60000))return;viu=Date.now();
+  try{
+    var r=await prazo(sb.auth.getUser(),15000),e=r&&r.error;if(!e)return;
+    var s=+e.status||0,c=String(e.code||''),n=String(e.name||''),m=String(e.message||'');
+    if(c==='session_not_found'||c==='user_not_found'||c==='session_expired'||c==='refresh_token_not_found'||n==='AuthSessionMissingError'||(s===403&&/session/i.test(m))){await sairDaqui();location.reload()}
+  }catch(x){}
+}
+
 async function init(){
+  if(window.top!==window.self){fail('Por segurança, o app não abre dentro de outra página.');throw new Error('moldura')}
   if(!checkCfg())throw new Error('config');
+  trava();
   if(!window.supabase||!window.supabase.createClient){await window.FZT.falha('lib');location.reload();return new Promise(function(){})}
   sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
   await entrada();
-  sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')location.reload()});
+  sb.auth.onAuthStateChange(function(ev){if(ev!=='SIGNED_OUT')return;if(!euSai)try{sessionStorage.setItem('fz-saiu','1')}catch(e){}location.reload()});
   subscribe();
+  setTimeout(function(){acessoVale(true)},1500);setInterval(function(){acessoVale(true)},300000);
 }
 
 /* ---------- gravar ----------
@@ -314,8 +333,8 @@ window.claude={use:async function(name){
 }};
 /* todos=false: só este aparelho (funciona sem internet). todos=true: encerra em todos; se não conseguir, avisa e continua conectado */
 window.financasSair=async function(todos){
-  if(!sb)return;
-  if(todos){var r=await prazo(sb.auth.signOut({scope:'global'}),15000);if(r&&r.error)throw r.error}else await sairDaqui();
+  if(!sb)return;euSai=true;
+  try{if(todos){var r=await prazo(sb.auth.signOut({scope:'global'}),15000);if(r&&r.error)throw r.error}else await sairDaqui()}catch(e){euSai=false;throw e}
   location.reload();
 };
 })();
