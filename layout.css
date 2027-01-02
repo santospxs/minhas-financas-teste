@@ -1112,3 +1112,15 @@ html[data-ap] .mdl.asm{width:min(var(--w),100%)!important;max-width:var(--w)!imp
 #msw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 14px;padding:9px 9px 9px 13px;border-radius:13px;background:rgba(240,160,32,.16);grid-column:1/-1;font-size:13px;line-height:1.3}#msw[hidden]{display:none}
 #msw>div{display:flex;gap:6px;flex:none}#msw button{min-height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--bd);background:rgba(127,127,127,.14);color:inherit;font:inherit;font-weight:600;cursor:pointer}#msw button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 @media(max-width:640px){#msw{flex-direction:column;align-items:stretch;padding:11px}#msw>div{display:grid;grid-template-columns:1fr 1fr}#msw button{min-height:44px}}
+/* ===== Barra do Android (hora e bateria) na cor do app, e tela cheia =====
+   --topo é a cor da barra. layout.js copia para o theme-color. Com a classe "barra" (app instalado no Android), o topo do fundo começa nessa mesma cor, para não aparecer emenda */
+html[data-ap]{--topo:var(--bg)}
+html[data-ap][data-mode=dark]{--topo:color-mix(in srgb,color-mix(in srgb,var(--ac) 50%,#7a4dff) 10%,var(--bg))}
+html[data-ap]:not([data-mode=dark]){--topo:color-mix(in srgb,color-mix(in srgb,var(--ac) 50%,#7a4dff) 22%,var(--bg))}
+html[data-ap][data-st=m][data-mode=dark]{--topo:color-mix(in srgb,color-mix(in srgb,var(--ac) 50%,#7a4dff) 5%,var(--bg))}
+html[data-ap][data-st=m]:not([data-mode=dark]){--topo:color-mix(in srgb,color-mix(in srgb,var(--ac) 50%,#7a4dff) 9%,var(--bg))}
+html[data-ap][data-st=o][data-mode]{--topo:var(--bg)}
+html.barra body::after{content:"";position:fixed;left:0;right:0;top:0;height:150px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,var(--topo),color-mix(in srgb,var(--topo) 0%,transparent))}
+#tcw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:10px 12px;border-radius:14px;background:var(--soft);font-size:14px;font-weight:600}
+#tcw[hidden]{display:none}#tcw small{display:block;margin-top:2px;font-size:11.5px;font-weight:400;line-height:1.3;color:var(--tx2)}
+#tcw>div{flex:1 1 auto;min-width:0}#vmenu #tcw .tgl{width:44px;min-width:44px;height:26px;min-height:0;padding:0;border-radius:99px;flex:none}#vmenu #tcw .tgl:not(.on){background:color-mix(in srgb,var(--tx) 24%,transparent)}
