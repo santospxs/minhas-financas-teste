@@ -177,7 +177,9 @@ const num=c=>{const n=(String(c).match(/-?[\d.]+(?:e-?\d+)?/g)||[]).map(Number),
 const toque=matchMedia('(pointer:coarse)').matches&&!('standalone' in navigator),inst=matchMedia('(display-mode:standalone)').matches,pode=!!(toque&&D.fullscreenEnabled&&R.requestFullscreen);
 const cheia=()=>!!D.fullscreenElement,guarda=v=>{try{v?localStorage.setItem(K,'1'):localStorage.removeItem(K)}catch(e){}},quer=()=>{try{return localStorage.getItem(K)==='1'}catch(e){return false}};
 let volta=pode&&quer();
-function cor(){let c=num(getComputedStyle(pr).color);if(!c||!mt)return;if(toque&&inst)D.querySelectorAll('.ovl').forEach(o=>{const v=num(getComputedStyle(o).backgroundColor);if(v)c=c.map((x,i)=>i<3?x*(1-v[3])+v[i]*v[3]:1)});/* janela aberta escurece a tela: a barra acompanha */
+let ped=0;/* junta os pedidos e mede uma vez só, na hora de pintar: medir antes obrigava o navegador a calcular a tela duas vezes */
+const cor=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;pinta()})};
+function pinta(){let c=num(getComputedStyle(pr).color);if(!c||!mt)return;if(toque&&inst)D.querySelectorAll('.ovl').forEach(o=>{const v=num(getComputedStyle(o).backgroundColor);if(v)c=c.map((x,i)=>i<3?x*(1-v[3])+v[i]*v[3]:1)});/* janela aberta escurece a tela: a barra acompanha */
 const h='#'+c.slice(0,3).map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join('');if(mt.content!==h)mt.content=h}
 function chave(){const b=D.getElementById('tc');if(!b)return;const on=cheia()||volta;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))}
 function tudo(){R.classList.toggle('barra',toque&&inst&&!cheia());cor();chave()}
